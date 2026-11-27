@@ -5,12 +5,12 @@
 <title>Pizza Amore</title>
 <style>
 :root{font-family:system-ui,-apple-system,sans-serif;color:#3b1d12;background:#fff8ed}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px}.wrap{width:min(100%,520px)}header{text-align:center;margin-bottom:22px}.pizza-icon{font-size:68px}h1{font-size:42px;margin:4px 0}header p{margin:0;color:#76594e}.card{background:#fff;padding:26px;border-radius:22px;box-shadow:0 12px 35px #65351c1a}h2{margin-top:0}label{display:block;font-weight:700;margin:14px 0 6px}select,input{width:100%;font:inherit;padding:12px;border:1px solid #cdbfb8;border-radius:10px;background:#fff}.total{display:flex;justify-content:space-between;border-top:1px solid #eee;margin-top:20px;padding-top:16px;font-size:22px;font-weight:800}button{width:100%;border:0;border-radius:11px;padding:14px;margin-top:16px;background:#d94d2b;color:#fff;font-size:17px;font-weight:800;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.msg{display:none;margin-top:14px;padding:12px;border-radius:10px;font-weight:700}.ok{background:#e9f7ec;color:#236b36}.err{background:#fff0ee;color:#9b2d1d}.note{text-align:center;color:#806e66;font-size:13px}
-</style>
+.cart{margin-top:22px;border:1px solid #eadfd9;border-radius:14px;background:#fffaf6;padding:14px}.cart-title{font-size:18px;font-weight:800;margin:0 0 8px}.cart-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"item remove" "price price";gap:4px 10px;align-items:center;padding:12px 0;border-bottom:1px solid #eee}.cart-row:last-child{border-bottom:0}.cart-item{grid-area:item;min-width:0;font-weight:750}.remove{grid-area:remove!important;width:auto!important;display:inline-block!important;margin:0!important;padding:6px 9px!important;border-radius:8px!important;background:#f4e7e2!important;color:#9d3e27!important;font-size:12px!important;line-height:1.2!important;white-space:nowrap}.cart-price{grid-area:price;color:#806e66;font-size:13px}.empty{margin:4px 0;color:#806e66;font-size:14px}</style>
 </head>
 <body><main class="wrap"><header><div class="pizza-icon">🍕</div><h1>Pizza Amore</h1><p>Deine Lieblingspizza. Einfach auswählen.</p></header>
 <section class="card"><h2>Was darf’s sein?</h2>
 <label for="pizza">Deine Pizza</label><select id="pizza"><option value="8.9">Margherita – 8,90 €</option><option value="10.9">Salami – 10,90 €</option><option value="11.9">Prosciutto – 11,90 €</option><option value="12.5">Diavolo – 12,50 €</option></select>
-<label for="qty">Anzahl</label><input id="qty" type="number" value="1" min="1" max="20">
+<label for="qty">Anzahl</label><select id="qty"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select><button id="add" type="button" class="secondary">+ Pizza hinzufügen</button><div id="cart" class="cart"></div>
 <label for="name">Dein Name</label><input id="name" maxlength="80" placeholder="z. B. Johannes" autocomplete="name">
 <label for="time">Abholung um</label><input id="time" type="time">
 <div class="total"><span>Gesamt</span><span id="total">8,90 €</span></div>
@@ -18,22 +18,10 @@
 <script>
 const API='https://wolrrlmmbrmqfejrztsc.supabase.co/rest/v1/Bestellungen';
 const KEY='sb_publishable_8r8jx2YSR6c6xdH4zx5giQ_IP-sMUjx';
-const pizza=document.querySelector('#pizza'),qty=document.querySelector('#qty'),total=document.querySelector('#total'),nameEl=document.querySelector('#name'),time=document.querySelector('#time'),msg=document.querySelector('#msg'),btn=document.querySelector('#order');
-const pizzaName=()=>pizza.options[pizza.selectedIndex].text.split(' – ')[0];
-function amount(){return Math.max(1,Math.min(20,Number(qty.value)||1))}
-function calc(){qty.value=amount();total.textContent=(Number(pizza.value)*amount()).toLocaleString('de-AT',{style:'currency',currency:'EUR'})}
+const pizza=document.querySelector('#pizza'),qty=document.querySelector('#qty'),total=document.querySelector('#total'),nameEl=document.querySelector('#name'),time=document.querySelector('#time'),msg=document.querySelector('#msg'),btn=document.querySelector('#order'),add=document.querySelector('#add'),cartEl=document.querySelector('#cart'); let cart=[];
+const pizzaName=()=>pizza.options[pizza.selectedIndex].text.split(' – ')[0]; const money=v=>v.toLocaleString('de-AT',{style:'currency',currency:'EUR'});
+function render(){const sum=cart.reduce((a,x)=>a+x.price*x.qty,0);total.textContent=money(sum);cartEl.innerHTML='<div class="cart-title">🛒 Warenkorb</div>'+(cart.length?cart.map((x,i)=>`<div class="cart-row"><div class="cart-item">${x.qty} × ${x.name}</div><button class="remove" type="button" data-i="${i}">Entfernen</button><div class="cart-price">${money(x.price*x.qty)}</div></div>`).join(''):'<p class="empty">Noch keine Pizza hinzugefügt.</p>');cartEl.querySelectorAll('.remove').forEach(b=>b.addEventListener('click',()=>{cart.splice(Number(b.dataset.i),1);render()}));}
 function show(text,ok){msg.textContent=text;msg.className='msg '+(ok?'ok':'err');msg.style.display='block'}
-pizza.addEventListener('change',calc);qty.addEventListener('input',calc);
-btn.addEventListener('click',async()=>{
- const customer=nameEl.value.trim(); if(!customer||!time.value){show('Bitte Name und Abholzeit eingeben.',false);return}
- const data={name:customer,pizza:pizzaName(),anzahl:amount(),abholzeit:time.value,gesamtpreis:Number((Number(pizza.value)*amount()).toFixed(2)),status:'Neu'};
- btn.disabled=true;btn.textContent='Wird gespeichert…';msg.style.display='none';
- try{
-  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+KEY,'Prefer':'return=minimal'},body:JSON.stringify(data)});
-  if(!r.ok){throw new Error(await r.text())}
-  show(`Danke ${customer}! Deine Bestellung wurde gespeichert. Abholung: ${time.value}.`,true);
-  nameEl.value='';time.value='';qty.value='1';calc();
- }catch(e){console.error(e);show('Die Bestellung konnte nicht gespeichert werden. Bitte versuche es noch einmal.',false)}
- finally{btn.disabled=false;btn.textContent='Bestellung abschicken'}
-});calc();
+add.addEventListener('click',()=>{const name=pizzaName(),price=Number(pizza.value),q=Number(qty.value),x=cart.find(x=>x.name===name);if(x)x.qty+=q;else cart.push({name,price,qty:q});render()});
+btn.addEventListener('click',async()=>{const customer=nameEl.value.trim();if(!cart.length){show('Bitte zuerst mindestens eine Pizza hinzufügen.',false);return}if(!customer||!time.value){show('Bitte Name und Abholzeit eingeben.',false);return}const count=cart.reduce((a,x)=>a+x.qty,0),sum=cart.reduce((a,x)=>a+x.price*x.qty,0);const data={name:customer,pizza:cart.map(x=>`${x.qty} × ${x.name}`).join('; '),anzahl:count,abholzeit:time.value,gesamtpreis:Number(sum.toFixed(2)),status:'Neu'};btn.disabled=true;btn.textContent='Wird gespeichert…';msg.style.display='none';try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+KEY,'Prefer':'return=minimal'},body:JSON.stringify(data)});if(!r.ok)throw new Error(await r.text());show(`Danke ${customer}! Deine Bestellung mit ${count} Pizza${count===1?'':'s'} wurde gespeichert. Abholung: ${time.value}.`,true);nameEl.value='';time.value='';cart=[];render()}catch(e){console.error(e);show('Die Bestellung konnte nicht gespeichert werden. Bitte versuche es noch einmal.',false)}finally{btn.disabled=false;btn.textContent='Bestellung abschicken'}});render();
 </script></body></html>
