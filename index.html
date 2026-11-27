@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pizza Amore</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#3b1d12;background:#fff8ed}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px}.wrap{width:min(100%,520px)}header{text-align:center;margin-bottom:22px}.pizza{font-size:68px}h1{font-size:42px;margin:4px 0}header p{margin:0;color:#76594e}.card{background:#fff;padding:26px;border-radius:22px;box-shadow:0 12px 35px #65351c1a}h2{margin-top:0}label{display:block;font-weight:700;margin:14px 0 6px}select,input{width:100%;font:inherit;padding:12px;border:1px solid #cdbfb8;border-radius:10px;background:white}.total{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #eee;margin-top:20px;padding-top:16px;font-size:22px;font-weight:800}button{width:100%;border:0;border-radius:11px;padding:14px;margin-top:16px;background:#d94d2b;color:white;font-size:17px;font-weight:800;cursor:pointer}button:hover{background:#bd3d20}.note{text-align:center;color:#806e66;font-size:13px}.success{display:none;margin-top:14px;padding:12px;border-radius:10px;background:#e9f7ec;color:#236b36;font-weight:700}
+</style>
+</head>
+<body><main class="wrap"><header><div class="pizza">🍕</div><h1>Pizza Amore</h1><p>Deine Lieblingspizza. Einfach auswählen.</p></header>
+<section class="card"><h2>Was darf’s sein?</h2>
+<label for="pizza">Deine Pizza</label><select id="pizza"><option value="8.9">Margherita – 8,90 €</option><option value="10.9">Salami – 10,90 €</option><option value="11.9">Prosciutto – 11,90 €</option><option value="12.5">Diavolo – 12,50 €</option></select>
+<label for="qty">Anzahl</label><input id="qty" type="number" value="1" min="1" max="20">
+<label for="name">Dein Name</label><input id="name" placeholder="z. B. Johannes">
+<label for="time">Abholung um</label><input id="time" type="time">
+<div class="total"><span>Gesamt</span><span id="total">8,90 €</span></div>
+<button id="order" type="button">Demo-Bestellung bestätigen</button><div id="success" class="success"></div><p class="note">Nur eine Demo – keine echte Bestellung.</p></section></main>
+<script>
+const p=document.querySelector('#pizza'),q=document.querySelector('#qty'),t=document.querySelector('#total'),n=document.querySelector('#name'),tm=document.querySelector('#time'),s=document.querySelector('#success');
+function calc(){let qty=Math.max(1,Math.min(20,Number(q.value)||1));q.value=qty;t.textContent=(Number(p.value)*qty).toLocaleString('de-AT',{style:'currency',currency:'EUR'})}p.addEventListener('change',calc);q.addEventListener('input',calc);document.querySelector('#order').addEventListener('click',()=>{if(!n.value.trim()||!tm.value){s.style.display='block';s.textContent='Bitte Name und Abholzeit eingeben.';return}s.style.display='block';s.textContent=`Danke ${n.value.trim()}! Deine Demo-Bestellung für ${tm.value} wurde erfasst.`});calc();
+</script></body></html>
